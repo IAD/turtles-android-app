@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Turtles</string>
+    <string name="camera">Camera</string>
+    <string name="import_media">Import</string>
+    <string name="library">Library</string>
+    <string name="photo">Photo</string>
+    <string name="video">Video</string>
+    <string name="capture">Capture</string>
+    <string name="start_recording">Record</string>
+    <string name="stop_recording">Stop</string>
+    <string name="cancel_recording">Cancel</string>
+    <string name="no_turtle_found">No turtle found</string>
+    <string name="retake">Retake</string>
+    <string name="save_without_crops">Save without crops</string>
+    <string name="camera_permission_needed">Camera permission is required to take photos and record video.</string>
+    <string name="grant_camera_permission">Grant camera permission</string>
+    <string name="audio_permission_missing">Recording without audio: microphone permission was not granted.</string>
+    <string name="allow_audio">Allow audio</string>
+    <string name="camera_combination_unsupported">Live detection is not supported with recording on this device; recording without live detection.</string>
+    <string name="processing_photo">Processing photo...</string>
+    <string name="photo_saved">Photo saved</string>
+    <string name="photo_saved_with_count">Saved photo with %1$d turtle(s)</string>
+    <string name="take_another">Take another</string>
+    <string name="retry">Retry</string>
+    <string name="recording_status">Recording... Saved frames: %1$d</string>
+    <string name="turtle_label">turtle %1$d%%</string>
+
+    <string name="import_media_title">Import media</string>
+    <string name="pick_from_gallery">Pick from gallery</string>
+    <string name="import_from_url">Import from URL</string>
+    <string name="url_label">URL</string>
+    <string name="url_hint">https://example.com/turtle.jpg</string>
+    <string name="start_import">Import</string>
+    <string name="cancel_import">Cancel import</string>
+
+    <string name="library_empty">The library is empty. Take a photo, record a video, or import media.</string>
+    <string name="result_preview">Result preview</string>
+    <string name="no_saved_frames">No saved frames</string>
+    <string name="frames_count">%1$d frame(s)</string>
+    <string name="source_camera_photo">Camera Photo</string>
+    <string name="source_camera_video">Camera Video</string>
+    <string name="source_gallery_photo">Gallery import (Photo)</string>
+    <string name="source_gallery_video">Gallery import (Video)</string>
+    <string name="source_url_photo">URL import (Photo)</string>
+    <string name="source_url_video">URL import (Video)</string>
+
+    <string name="result_not_found">Result not found</string>
+    <string name="created_at">Created: %1$s</string>
+    <string name="dimensions">Dimensions: %1$d x %1$d</string>
+    <string name="state_label">State: %1$s</string>
+    <string name="frame">Frame</string>
+    <string name="snapshot">Snapshot</string>
+    <string name="snapshot_at">Snapshot at %1$d ms</string>
+    <string name="source_unavailable">Source unavailable</string>
+    <string name="saved_frame_description">Saved frame</string>
+    <string name="no_detections_in_frame">No detections in this frame</string>
+    <string name="detections_count">Detections: %1$d</string>
+    <string name="turtle_crop_description">Turtle crop</string>
+    <string name="crop_unavailable">Crop unavailable</string>
+    <string name="box_coordinates">box (%1$.2f, %2$.2f) - (%3$.2f, %4$.2f)</string>
+    <string name="publish_to_facebook">Publish to Facebook (Soon)</string>
+    <string name="publishing_unavailable">Facebook publishing is not available yet.</string>
+    <string name="delete">Delete</string>
+    <string name="back">Back</string>
+</resources>
