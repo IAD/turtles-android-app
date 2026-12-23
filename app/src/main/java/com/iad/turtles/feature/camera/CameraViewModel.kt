@@ -173,7 +173,7 @@ class CameraViewModel @Inject constructor(
     }
 
     private fun processPhotoFile(tempFile: File, saveWithoutCrops: Boolean) {
-        if (_uiState.value.processingPhoto) return
+        // Capture start already marks the UI as busy, so this is called while processingPhoto is true.
         _uiState.update { it.copy(processingPhoto = true, photoResult = PhotoResultState.Processing) }
         viewModelScope.launch {
             var fullBitmap: Bitmap? = null
