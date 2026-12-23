@@ -1,6 +1,6 @@
 # Turtles Android Implementation Plan
 
-**Status:** plan under review; implementation has not started. The project currently contains documentation only.
+**Status:** plan under review; implementation has not started. The project currently contains documentation only (`README.md`, `AGENTS.md`, `docs/PLAN.md`).
 
 **Related documents:** [README](../README.md).
 
@@ -305,6 +305,7 @@ If there are no objections to an item, the default is used.
 
 - [x] README completed in English.
 - [x] Implementation plan written in English.
+- [x] Agent guidelines added in `AGENTS.md`.
 - [ ] Android project and code: not started.
 - [ ] Model file in the project: not added.
 - [ ] Facebook implementation: not started and not planned for the first version.
