@@ -1,160 +1,160 @@
 # Turtles Android
 
-Нативное Android-приложение для поиска черепах на фотографиях и видео с помощью YOLO-модели, работающей локально на устройстве.
+A native Android app that finds turtles in photos and videos using a YOLO model that runs entirely on-device.
 
-> **Статус:** проект запланирован. В проекте пока только этот README и [план реализации](docs/PLAN.md). Android-проект, код, Gradle-конфигурация и файл модели ещё не добавлены.
+> **Status:** planned. The project currently contains only this README and the [implementation plan](docs/PLAN.md). The Android project, code, Gradle configuration, and model file have not been added yet.
 
-## Возможности
+## Features
 
-| Режим | Поведение |
+| Mode | Behaviour |
 | --- | --- |
-| **Фото** | Делает снимок, находит черепах YOLO-моделью, сохраняет исходное фото и вырезанные области с черепахами в системную галерею и в библиотеку приложения. |
-| **Видео** | Записывает видео и параллельно анализирует кадры. При обнаружении черепахи сохраняет кадр и область с ней, не прерывая запись. После остановки сохраняет записанное видео. |
-| **Импорт** | Принимает фото и видео из системной галереи или по URL, обрабатывает их и добавляет найденные кадры и области в библиотеку. |
-| **Facebook** | Точка входа и программный интерфейс для будущей публикации кадров. Реализации, Facebook SDK, токенов и сетевых вызовов нет. |
+| **Photo** | Takes a photo, detects turtles with the YOLO model, and saves the original photo and cropped turtle regions to the system gallery and the app library. |
+| **Video** | Records video while analysing frames in parallel. When a turtle is found, saves the frame and the region containing it without interrupting the recording. Saves the recorded video when recording stops. |
+| **Import** | Accepts photos and videos from the system gallery or a URL, processes them, and adds detected frames and regions to the library. |
+| **Facebook** | An entry point and programmatic interface for future frame publishing. There is no implementation, Facebook SDK, token handling, or network call. |
 
-«Библиотека» здесь — это два уровня:
+"Library" has two levels here:
 
-- **системная галерея** — сохранённые кадры, кропы и видео видны другим приложениям через `MediaStore`;
-- **библиотека приложения** — экран с историей обработки: источники, кадры, найденные области, координаты и уверенность модели.
+- **system gallery** — saved frames, crops, and videos are visible to other apps through `MediaStore`;
+- **app library** — a screen with the processing history: sources, frames, detected regions, coordinates, and model confidence.
 
-## Модель
+## Model
 
-Планируется использовать [`models/best.onnx`](https://github.com/IAD/tao-turtles-recognition/blob/main/models/best.onnx) из репозитория [IAD/tao-turtles-recognition](https://github.com/IAD/tao-turtles-recognition).
+The app is planned to use [`models/best.onnx`](https://github.com/IAD/tao-turtles-recognition/blob/main/models/best.onnx) from the [IAD/tao-turtles-recognition](https://github.com/IAD/tao-turtles-recognition) repository.
 
-| Параметр | Значение |
+| Parameter | Value |
 | --- | --- |
-| Архитектура | YOLO11n |
-| Классы | один класс — `turtle` |
-| Вход | `1×3×640×640`, RGB, NCHW, значения `0..1` |
-| Предобработка | letterbox с сохранением пропорций, padding цветом `114`, билинейное масштабирование |
-| Постобработка | порог confidence, NMS, пересчёт координат в систему исходного изображения |
-| Формат | ONNX, opset 17, около 10,1 МБ |
-| Инференс | ONNX Runtime для Android, CPU, полностью на устройстве |
+| Architecture | YOLO11n |
+| Classes | one class — `turtle` |
+| Input | `1×3×640×640`, RGB, NCHW, values `0..1` |
+| Preprocessing | aspect-preserving letterbox, padding colour `114`, bilinear resize |
+| Postprocessing | confidence threshold, NMS, mapping boxes back to the original image |
+| Format | ONNX, opset 17, about 10.1 MB |
+| Inference | ONNX Runtime for Android, CPU, fully on-device |
 
-Модель определяет **факт наличия черепахи и её ограничивающий прямоугольник**. Она не определяет вид и не идентифицирует конкретную особь.
+The model detects **whether a turtle is present and its bounding box**. It does not identify the species or a specific individual.
 
-Стартовые пороги берутся из исходного репозитория: `confidence = 0.5`, `IoU = 0.7`; при необходимости они настраиваются по результатам тестов.
+Initial thresholds come from the source repository: `confidence = 0.5`, `IoU = 0.7`; they can be tuned based on test results.
 
-Сам файл модели в проект пока не добавлен. При добавлении нужно зафиксировать commit исходного репозитория, контрольную сумму SHA-256 и добавить сведения о лицензии в уведомления о сторонних компонентах.
+The model file has not been added to the project yet. When adding it, pin the source repository commit, record its SHA-256 checksum, and add license information to the third-party notices.
 
-## Как будет работать анализ
+## How Analysis Will Work
 
-1. Кадр приводится к правильной ориентации и размеру `640×640` через letterbox.
-2. Модель выполняется в ONNX Runtime на CPU.
-3. Результат фильтруется по confidence и проходит NMS.
-4. Координаты возвращаются в систему координат исходного кадра; по ним строится оверлей и вырезается область с черепахой.
-5. Исходный кадр (или оригинальное фото) и кропы сохраняются в `MediaStore`, а метаданные — в локальную базу приложения.
+1. A frame is oriented correctly and resized to `640×640` with letterboxing.
+2. The model runs in ONNX Runtime on the CPU.
+3. Results are filtered by confidence and passed through NMS.
+4. Boxes are mapped back to the original frame; they drive the overlay and the turtle crop.
+5. The source frame (or original photo) and crops are saved to `MediaStore`, while metadata goes into the app's local database.
 
-### Режим видео
+### Video Mode
 
-Инференс каждого кадра при 30 FPS на CPU нецелесообразен, поэтому режим записи строится так:
+Running inference on every frame at 30 FPS on the CPU is not practical, so recording is designed as follows:
 
-- запись видео и анализ кадров работают параллельно через CameraX (`VideoCapture` + `ImageAnalysis`);
-- анализ асинхронный: используется только самый свежий кадр, остальные пропускаются;
-- частота инференса ограничена (цель — 2–5 анализов в секунду на эталонном среднем устройстве);
-- инференс выполняется одним фоновым исполнителем, чтобы не конкурировать за CPU с записью и превью;
-- сохранение срабатывает один раз на появление черепахи: после подтверждения детекции и с паузой до следующего срабатывания, чтобы не сохранять каждый кадр подряд;
-- сохраняются полный кадр и кропы найденных черепах; запись при этом продолжается.
+- video recording and frame analysis run in parallel through CameraX (`VideoCapture` + `ImageAnalysis`);
+- analysis is asynchronous: only the latest frame is used and intermediate frames are dropped;
+- inference frequency is capped (target: 2–5 analyses per second on a reference mid-range device);
+- a single background worker runs inference so it does not compete with recording and preview for CPU;
+- saving triggers once per turtle appearance: after a confirmed detection, followed by a cooldown so every frame is not saved;
+- the full frame and turtle crops are saved while recording continues.
 
-В первой версии кадр для сохранения берётся из потока анализа (целевое разрешение — 720p или максимальное поддерживаемое). Если качества окажется недостаточно, отдельным улучшением можно добавить извлечение полноразмерного кадра из уже записанного видео по метке времени.
+In the first version, the saved frame comes from the analysis stream (target: 720p or the highest supported resolution). If the quality proves insufficient, extracting a full-resolution frame from the finished video by timestamp can be added as a separate improvement.
 
-Если исходной модели не хватит производительности на целевых устройствах, рассматривается производная облегчённая версия (например, вход 320/416 и/или INT8). Оригинальный `best.onnx` остаётся базовой моделью для фото и офлайн-обработки.
+If the original model is too slow on target devices, a derived lightweight version (for example, 320/416 input and/or INT8) will be considered. The original `best.onnx` remains the baseline model for photos and offline processing.
 
-### Режим фото и импорт
+### Photo Mode and Import
 
-- Оригинал фото сохраняется без перекодирования, если это позволяет источник; для инференса декодируется уменьшенная копия, чтобы не переполнять память на снимках высокого разрешения.
-- Кроп строится по нормализованным координатам относительно исходного кадра, с учётом EXIF-ориентации.
-- Если черепаха не найдена, пользователь видит сообщение и может переснять кадр или сохранить фото без кропа.
-- Импортированный исходник не изменяется. Фото из галереи не копируется повторно: библиотека ссылается на него, а в галерею сохраняются только кропы. Фото по URL сохраняется как полный кадр результата. Для импортированных видео сохраняются найденные кадры и кропы, а исходный видеофайл не копируется.
+- The original photo is saved without re-encoding when the source allows it; inference uses a downscaled copy to avoid running out of memory on high-resolution images.
+- Crops are built from normalized coordinates relative to the original frame, taking EXIF orientation into account.
+- If no turtle is found, the user sees a message and can retake the photo or save it without a crop.
+- The imported source is never modified. A gallery photo is not duplicated: the library references it and only crops are saved to the gallery. A photo from a URL is saved as the full result frame. For imported videos, detected frames and crops are saved while the source video file is not copied.
 
-## Технологический стек
+## Technology Stack
 
-- **Язык и UI:** Kotlin, Jetpack Compose, Material 3
-- **Камера:** CameraX (`Preview`, `ImageCapture`, `VideoCapture`, `ImageAnalysis`)
-- **ML:** ONNX Runtime для Android, CPU execution provider
-- **Асинхронность:** Kotlin Coroutines, Flow
-- **Архитектура:** MVVM / UDF, Hilt, один модуль `:app` с разделением по пакетам
-- **Данные:** Room (индекс результатов), DataStore (настройки)
-- **Фоновая обработка:** WorkManager и foreground-уведомление для длительных импортов
-- **Сеть:** OkHttp, только для загрузки по URL
-- **Изображения:** Coil для превью
-- **Тесты:** JUnit, Compose UI Test, инструментальные тесты на эмуляторе и устройствах
+- **Language and UI:** Kotlin, Jetpack Compose, Material 3
+- **Camera:** CameraX (`Preview`, `ImageCapture`, `VideoCapture`, `ImageAnalysis`)
+- **ML:** ONNX Runtime for Android, CPU execution provider
+- **Concurrency:** Kotlin Coroutines, Flow
+- **Architecture:** MVVM / UDF, Hilt, a single `:app` module organized by package
+- **Data:** Room (result index), DataStore (settings)
+- **Background work:** WorkManager and a foreground notification for long imports
+- **Network:** OkHttp, for URL downloads only
+- **Images:** Coil for previews
+- **Testing:** JUnit, Compose UI Test, instrumented tests on emulators and devices
 
-Предлагаемые ограничения платформы: `minSdk 29` (Android 10), `targetSdk` и `compileSdk` — актуальные стабильные на момент инициализации проекта. Это упрощает работу с `MediaStore` и современными API камеры.
+Proposed platform baseline: `minSdk 29` (Android 10); `targetSdk` and `compileSdk` will be the latest stable versions when the project is initialized. This simplifies `MediaStore` usage and modern camera APIs.
 
-## Плановая структура репозитория
+## Planned Repository Layout
 
 ```text
 .
 ├── README.md
 ├── docs/
 │   └── PLAN.md
-└── app/                              # появится на этапе инициализации Android-проекта
+└── app/                              # added during Android project initialization
     ├── src/main/assets/models/       # best.onnx
     ├── src/main/java/.../
     │   ├── core/
-    │   │   ├── detection/            # детектор, препроцессинг, постпроцессинг, NMS
-    │   │   ├── media/                # декодирование, кроп, MediaStore, кадры видео
-    │   │   ├── data/                 # Room, репозитории, настройки
-    │   │   ├── network/              # загрузка по URL
-    │   │   └── publishing/           # FramePublisher и заглушка Facebook
+    │   │   ├── detection/            # detector, preprocessing, postprocessing, NMS
+    │   │   ├── media/                # decoding, crops, MediaStore, video frames
+    │   │   ├── data/                 # Room, repositories, settings
+    │   │   ├── network/              # URL downloads
+    │   │   └── publishing/           # FramePublisher and the Facebook stub
     │   └── feature/
-    │       ├── camera/               # фото- и видео-режимы
-    │       ├── import/               # галерея и URL
-    │       └── library/              # библиотека и карточка результата
+    │       ├── camera/               # photo and video modes
+    │       ├── import/               # gallery and URL import
+    │       └── library/              # library and result details
     ├── src/test/
     └── src/androidTest/
 ```
 
-Сейчас в проекте существуют только `README.md` и `docs/PLAN.md`.
+Only `README.md` and `docs/PLAN.md` currently exist in the project.
 
-## Хранение результатов
+## Where Results Are Stored
 
-| Что | Где |
+| Content | Location |
 | --- | --- |
-| Исходные фото, полные кадры и кадры из видео | `MediaStore`, `Pictures/Turtles` |
-| Кропы найденных черепах | `MediaStore`, `Pictures/Turtles/Crops` |
-| Записанные видео | `MediaStore`, `Movies/Turtles` |
-| Источники, координаты, confidence, метки времени, статус публикации | Room, только внутри приложения |
+| Original photos, full frames, and video snapshots | `MediaStore`, `Pictures/Turtles` |
+| Crops of detected turtles | `MediaStore`, `Pictures/Turtles/Crops` |
+| Recorded videos | `MediaStore`, `Movies/Turtles` |
+| Sources, coordinates, confidence, timestamps, publish state | Room, inside the app only |
 
-Для импортированных материалов исходники не изменяются. Фото из галереи остаётся по исходному URI (библиотека хранит ссылку и кропы), фото по URL сохраняется как полный кадр результата, а для видео в библиотеку попадают найденные кадры и кропы без копирования самого видеофайла.
+Imported sources are not modified. A photo from the gallery stays at its original URI (the library stores the reference and the crops), a photo from a URL is saved as the full result frame, and for videos only detected frames and crops are stored without copying the video file itself.
 
-## Разрешения
+## Permissions
 
-| Разрешение | Зачем |
+| Permission | Purpose |
 | --- | --- |
-| `CAMERA` | Съёмка фото и запись видео |
-| `RECORD_AUDIO` | Звук в записываемом видео; при отказе видео пишется без звука |
-| `INTERNET` | Загрузка медиа по URL |
-| `POST_NOTIFICATIONS` | Прогресс длительной обработки на Android 13+ |
+| `CAMERA` | Taking photos and recording video |
+| `RECORD_AUDIO` | Audio in recorded videos; if denied, video is recorded without sound |
+| `INTERNET` | Downloading media by URL |
+| `POST_NOTIFICATIONS` | Progress of long-running processing on Android 13+ |
 
-Доступ к хранилищу для галереи не требуется: используется системный выбор медиа (Photo Picker с fallback), а запись идёт через `MediaStore`. Разрешения Facebook не запрашиваются.
+No storage permissions are required: media selection uses the system picker (Photo Picker with a fallback), and saving goes through `MediaStore`. No Facebook permissions are requested.
 
-## Производительность и приватность
+## Performance and Privacy
 
-- Вся детекция выполняется на устройстве; фото и видео не отправляются на серверы приложения.
-- Режим записи не блокирует видео-конвейер: кадры анализируются с пропусками и с ограничением частоты.
-- Тяжёлые импорты идут в фоне с возможностью отмены; во время активной камеры фоновые задачи уступают ей CPU.
-- Целевые ориентиры для эталонного среднего устройства: инференс фото до ~2 секунд, 2–5 анализов в секунду в видеорежиме, отсутствие пропусков кадров записи и троттлинга за 10-минутный тест. Пороги уточняются после первых замеров.
+- All detection runs on-device; photos and videos are not sent to application servers.
+- Video mode does not block the video pipeline: frames are analysed with frame skipping and a frequency cap.
+- Heavy imports run in the background and can be cancelled; background work yields CPU while the camera is active.
+- Targets for a reference mid-range device: photo inference under ~2 seconds, 2–5 analyses per second in video mode, no dropped frames in the recording, and no throttling over a 10-minute test. Thresholds will be refined after initial measurements.
 
-## Этапы
+## Stages
 
-Подробный план с критериями готовности, рисками и открытыми вопросами — в [docs/PLAN.md](docs/PLAN.md).
+See [docs/PLAN.md](docs/PLAN.md) for the detailed plan with acceptance criteria, risks, and open questions.
 
-1. Каркас Android-проекта, зависимости, CI.
-2. Ядро детекции: ONNX Runtime, препроцессинг, постобработка, NMS, эталонные тесты и замеры.
-3. Хранилище и библиотека: `MediaStore`, Room, экран истории.
-4. Фото-режим: съёмка, детекция, сохранение оригинала и кропов.
-5. Видео-режим: запись, параллельный анализ, события обнаружения, сохранение кадров и кропов.
-6. Импорт: галерея и URL, обработка фото и видео, прогресс и отмена.
-7. Заглушка публикации в Facebook: интерфейс, флаг и точка входа в UI без реализации.
-8. Стабилизация: тесты на устройствах, производительность, память, лицензии, релизная сборка.
+1. Android project scaffold, dependencies, CI.
+2. Detection core: ONNX Runtime, preprocessing, postprocessing, NMS, golden tests, and benchmarks.
+3. Storage and library: `MediaStore`, Room, history screen.
+4. Photo mode: capture, detection, saving the original and crops.
+5. Video mode: recording, concurrent analysis, detection events, saving frames and crops.
+6. Import: gallery and URL, photo and video processing, progress and cancellation.
+7. Facebook publishing stub: interface, feature flag, and a UI entry point without an implementation.
+8. Hardening: device testing, performance, memory, licensing, release build.
 
-Ориентировочная оценка для одного разработчика: **13–20 рабочих дней** без реализации публикации в Facebook и без учёта юридической проверки лицензии.
+Estimated effort for one developer: **13–20 working days**, excluding the Facebook publishing implementation and legal license review.
 
-## Лицензия и сторонние материалы
+## License and Third-Party Materials
 
-Лицензия на код приложения пока не выбрана.
+The application code license has not been chosen yet.
 
-Модель и исходный репозиторий `IAD/tao-turtles-recognition` распространяются под **GPL-3.0**. Дополнительно нужно проверить условия лицензирования Ultralytics для YOLO11 и обученных весов. До публикации приложения или модели в составе продукта необходимо проверить совместимость лицензий и добавить `THIRD_PARTY_NOTICES` с атрибуцией. Это не юридическая консультация.
+The model and the `IAD/tao-turtles-recognition` source repository are distributed under **GPL-3.0**. The licensing terms of Ultralytics for YOLO11 and trained weights also need to be reviewed. Before releasing the app or distributing the model as part of a product, verify license compatibility and add `THIRD_PARTY_NOTICES` with attribution. This is not legal advice.
