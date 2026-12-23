@@ -152,6 +152,19 @@ class YoloPostprocessorTest {
     }
 
     @Test
+    fun keepsDetectionExactlyAtThresholdAndDropsLowerScores() {
+        val (data, shape) = rawPredictions(
+            listOf(
+                floatArrayOf(100f, 100f, 40f, 40f, 0.80f),
+                floatArrayOf(300f, 300f, 40f, 40f, 0.799f),
+            ),
+        )
+        val detections = YoloPostprocessor.postprocess(data, shape, squareTransform(), 0.80f, 0.7f, 300)
+        assertEquals(1, detections.size)
+        assertEquals(0.80f, detections[0].confidence, 1e-6f)
+    }
+
+    @Test
     fun respectsMaxDetections() {
         val (data, shape) = rawPredictions(
             listOf(
