@@ -327,6 +327,9 @@ If there are no objections to an item, the default is used.
 
 Implementation notes:
 
+- Product threshold: a frame counts as containing a turtle only when at least one detection has
+  confidence >= 0.80 (80%). Lower-confidence predictions are ignored for overlays, live save
+  triggers, offline segment selection, photo results, and imported media.
 - `DetectionDefaults`, `AppSettings`, and the feature flag live in configuration objects
   (`core/data/AppSettings.kt`); DataStore persists all tunable thresholds.
 - Synchronous URL streaming uses OkHttp `execute()` in `Dispatchers.IO` with job cancellation callbacks;

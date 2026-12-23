@@ -34,7 +34,7 @@ The app is planned to use [`models/best.onnx`](https://github.com/IAD/tao-turtle
 
 The model detects **whether a turtle is present and its bounding box**. It does not identify the species or a specific individual.
 
-Initial thresholds come from the source repository: `confidence = 0.5`, `IoU = 0.7`; they can be tuned based on test results.
+The app counts a frame as containing a turtle only when at least one detection has confidence **80% or more** (`confidence >= 0.80`); lower-confidence detections are ignored and do not trigger saving, overlays, or library entries. The default is configurable through the `AppSettings`/DataStore configuration (`confidenceThreshold = 0.80`, `IoU = 0.7`); the reference model repository's original pipeline used a `0.5` confidence threshold.
 
 The model file is included at `app/src/main/assets/models/best.onnx` with pinned source commit `1c01db6d399f6cf428afd8ef24650815cefa8ee5` and SHA-256 `0a0d4c2b1c4e131f48f639b69cca577c87affbe7e08a9ec9340c05d65d2bf2ac`. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for provenance and licensing; the license review is still required before distribution.
 

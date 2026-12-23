@@ -4,7 +4,8 @@ package com.iad.turtles.core.data
  * Tunable detection and processing parameters. Defaults come from the reference model repository.
  */
 data class AppSettings(
-    val confidenceThreshold: Float = 0.5f,
+    /** Only detections with confidence >= 80% count as a turtle. */
+    val confidenceThreshold: Float = 0.80f,
     val iouThreshold: Float = 0.7f,
     val maxDetections: Int = 300,
     val maxCropsPerFrame: Int = 10,

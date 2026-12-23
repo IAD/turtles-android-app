@@ -60,7 +60,7 @@ object YoloPostprocessor {
                     bestClass = c
                 }
             }
-            if (bestScore.isNaN() || bestScore <= confidenceThreshold) continue
+            if (bestScore.isNaN() || bestScore < confidenceThreshold) continue
             val cx = value(0, anchor)
             val cy = value(1, anchor)
             val w = value(2, anchor)
