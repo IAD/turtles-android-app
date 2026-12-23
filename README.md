@@ -107,7 +107,7 @@ Proposed platform baseline: `minSdk 29` (Android 10); `targetSdk` and `compileSd
     └── src/androidTest/
 ```
 
-Only `README.md` and `docs/PLAN.md` currently exist in the project.
+Only `README.md`, `AGENTS.md`, and `docs/PLAN.md` currently exist in the project.
 
 ## Where Results Are Stored
 
