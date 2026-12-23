@@ -2,7 +2,7 @@
 
 A native Android app that finds turtles in photos and videos using a YOLO model that runs entirely on-device.
 
-> **Status:** planned. The project currently contains only this README and the [implementation plan](docs/PLAN.md). The Android project, code, Gradle configuration, and model file have not been added yet.
+> **Status:** first version implemented. The Android app, ONNX Runtime detection core, storage and library, camera photo/video flows, gallery/URL imports, Facebook publishing stub, tests, and CI are in `app/`. Manual device and performance validation on physical reference devices is still recommended before release (see [docs/PLAN.md](docs/PLAN.md) and [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md)).
 
 ## Features
 
@@ -36,7 +36,7 @@ The model detects **whether a turtle is present and its bounding box**. It does 
 
 Initial thresholds come from the source repository: `confidence = 0.5`, `IoU = 0.7`; they can be tuned based on test results.
 
-The model file has not been added to the project yet. When adding it, pin the source repository commit, record its SHA-256 checksum, and add license information to the third-party notices.
+The model file is included at `app/src/main/assets/models/best.onnx` with pinned source commit `1c01db6d399f6cf428afd8ef24650815cefa8ee5` and SHA-256 `0a0d4c2b1c4e131f48f639b69cca577c87affbe7e08a9ec9340c05d65d2bf2ac`. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for provenance and licensing; the license review is still required before distribution.
 
 ## How Analysis Will Work
 
@@ -83,31 +83,54 @@ If the original model is too slow on target devices, a derived lightweight versi
 
 Proposed platform baseline: `minSdk 29` (Android 10); `targetSdk` and `compileSdk` will be the latest stable versions when the project is initialized. This simplifies `MediaStore` usage and modern camera APIs.
 
-## Planned Repository Layout
+## Repository Layout
 
 ```text
 .
 ├── README.md
+├── AGENTS.md
+├── THIRD_PARTY_NOTICES.md
 ├── docs/
-│   └── PLAN.md
-└── app/                              # added during Android project initialization
+│   ├── PLAN.md
+│   └── MEASUREMENTS.md
+├── gradle/                           # version catalog and wrapper
+├── .github/workflows/ci.yml          # unit tests, lint, debug/release builds
+└── app/
+    ├── build.gradle.kts
+    ├── schemas/                      # exported Room schema
     ├── src/main/assets/models/       # best.onnx
-    ├── src/main/java/.../
+    ├── src/main/java/com/iad/turtles/
+    │   ├── MainActivity.kt
     │   ├── core/
-    │   │   ├── detection/            # detector, preprocessing, postprocessing, NMS
-    │   │   ├── media/                # decoding, crops, MediaStore, video frames
-    │   │   ├── data/                 # Room, repositories, settings
-    │   │   ├── network/              # URL downloads
+    │   │   ├── data/                 # Room, repositories, DataStore settings
+    │   │   ├── detection/            # ONNX detector, preprocessing, postprocessing, NMS, state machines
+    │   │   ├── di/                   # Hilt modules
+    │   │   ├── media/                # decoding, crops, MediaStore, video frames, transforms
+    │   │   ├── network/              # HTTPS URL validation and streaming download
     │   │   └── publishing/           # FramePublisher and the Facebook stub
     │   └── feature/
-    │       ├── camera/               # photo and video modes
-    │       ├── import/               # gallery and URL import
-    │       └── library/              # library and result details
-    ├── src/test/
-    └── src/androidTest/
+    │       ├── camera/               # photo/video screens, ViewModel, CameraX
+    │       ├── importer/             # gallery/URL import, WorkManager, foreground notification
+    │       └── library/              # library list, frame details, deletion, publishing stub
+    ├── src/test/                     # JVM unit tests
+    └── src/androidTest/              # golden detector, Room, MediaStore, EXIF tests
 ```
 
-Only `README.md`, `AGENTS.md`, and `docs/PLAN.md` currently exist in the project.
+The import package is named `feature.importer` because `import` is a Java/Kotlin keyword.
+
+## Build and Test
+
+Requirements: JDK 17 and the Android SDK (compile/target SDK 37). Set `sdk.dir` in `local.properties` or `ANDROID_HOME`.
+
+```bash
+./gradlew testDebugUnitTest       # JVM unit tests
+./gradlew lintDebug               # Android lint
+./gradlew assembleDebug           # debug APKs (ABI splits + universal)
+./gradlew assembleRelease         # minified release APKs
+./gradlew connectedDebugAndroidTest  # instrumented tests on an emulator/device
+```
+
+The release build is unsigned; configure signing before distribution. When adding a URL import test, use HTTPS only, as cleartext HTTP is disabled.
 
 ## Where Results Are Stored
 
@@ -157,4 +180,4 @@ Estimated effort for one developer: **13–20 working days**, excluding the Face
 
 The application code license has not been chosen yet.
 
-The model and the `IAD/tao-turtles-recognition` source repository are distributed under **GPL-3.0**. The licensing terms of Ultralytics for YOLO11 and trained weights also need to be reviewed. Before releasing the app or distributing the model as part of a product, verify license compatibility and add `THIRD_PARTY_NOTICES` with attribution. This is not legal advice.
+The model and the `IAD/tao-turtles-recognition` source repository are distributed under **GPL-3.0**. The licensing terms of Ultralytics for YOLO11 and trained weights also need to be reviewed. Before releasing the app or distributing the model as part of a product, verify license compatibility. Provenance, checksums, and attribution are recorded in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This is not legal advice.

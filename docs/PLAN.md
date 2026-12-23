@@ -1,6 +1,6 @@
 # Turtles Android Implementation Plan
 
-**Status:** plan under review; implementation has not started. The project currently contains documentation only (`README.md`, `AGENTS.md`, `docs/PLAN.md`).
+**Status:** stages 1–7 implemented; stage 8 partially completed (R8 build, ABI splits, licensing notices, CI, emulator tests). Manual testing and performance/thermal validation on physical reference devices remain open.
 
 **Related documents:** [README](../README.md).
 
@@ -147,7 +147,7 @@ app/src/main/java/<package>/
 │   └── publishing/  # FramePublisher, PublishResult, FacebookPublisherStub
 └── feature/
     ├── camera/      # photo/video screens and ViewModels, CameraX binding, live detection loop, overlay
-    ├── import/      # gallery picker, URL input, progress/cancellation, WorkManager jobs
+    ├── importer/    # gallery picker, URL input, progress/cancellation, WorkManager jobs (`import` is a Java keyword)
     └── library/     # result list, frame details, crops, deletion, publishing stub
 ```
 
@@ -306,6 +306,29 @@ If there are no objections to an item, the default is used.
 - [x] README completed in English.
 - [x] Implementation plan written in English.
 - [x] Agent guidelines added in `AGENTS.md`.
-- [ ] Android project and code: not started.
-- [ ] Model file in the project: not added.
+- [x] Stage 1: Android project scaffold, version catalog, Compose, Hilt, navigation, CI.
+- [x] Stage 2: `best.onnx` added with pinned commit and SHA-256; ONNX Runtime detector, preprocessing,
+  postprocessing, NMS, golden test, and timing baseline.
+- [x] Stage 3: Room entities/DAO/relations, repositories, DataStore settings, MediaStore writes/deletes,
+  library list and frame details, app-owned deletion.
+- [x] Stage 4: CameraX photo mode, permissions, capture processing, original + crops saving,
+  found/not found/error states, temporary file handling.
+- [x] Stage 5: CameraX video mode with `VideoCapture` + `ImageAnalysis`, fallback without live detection,
+  overlay, pure save trigger, snapshot/crop saving, finalization and cancellation.
+- [x] Stage 6: Photo Picker (and fallback), persisted URI permission, HTTPS streaming download, size/type
+  validation, offline video frame sampling and best-frame-per-segment selection, WorkManager foreground
+  job with progress/cancellation/cleanup.
+- [x] Stage 7: `FramePublisher`, `FacebookPublisherStub`, `facebookPublishingEnabled = false`,
+  disabled result-card action, tests.
+- [~] Stage 8: R8 release build, ABI splits/universal APK, third-party notices, CI, emulator tests
+  completed. Signing configuration, physical-device matrix, live camera verification, and 10-minute
+  thermal/performance measurements remain for release.
 - [ ] Facebook implementation: not started and not planned for the first version.
+
+Implementation notes:
+
+- `DetectionDefaults`, `AppSettings`, and the feature flag live in configuration objects
+  (`core/data/AppSettings.kt`); DataStore persists all tunable thresholds.
+- Synchronous URL streaming uses OkHttp `execute()` in `Dispatchers.IO` with job cancellation callbacks;
+  redirects are followed manually up to 5 hops and revalidated as HTTPS.
+- The generated Room schema is exported to `app/schemas/`.

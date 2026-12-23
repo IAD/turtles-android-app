@@ -10,7 +10,7 @@ Read [`README.md`](README.md) and [`docs/PLAN.md`](docs/PLAN.md) before starting
 
 ## Current Status
 
-The repository currently contains documentation only. The Android project, Gradle configuration, source code, tests, and model file have not been added yet. Start from Stage 1 in [`docs/PLAN.md`](docs/PLAN.md) unless the task says otherwise.
+Stages 1–7 of [`docs/PLAN.md`](docs/PLAN.md) are implemented in the `:app` module, including the model file, detection core, storage/library, photo and video modes, gallery/URL import, Facebook publishing stub, unit tests, instrumented tests, CI, and release build. Stage 8 remaining work is physical-device/manual verification, signing configuration, and performance/thermal measurement; see `docs/PLAN.md` section 13 and `docs/MEASUREMENTS.md`.
 
 ## Git Worktrees
 
@@ -58,7 +58,7 @@ app/src/main/java/<package>/
 │   └── publishing/  # FramePublisher, PublishResult, FacebookPublisherStub
 └── feature/
     ├── camera/      # photo/video screens, ViewModels, CameraX, live detection, overlay
-    ├── import/      # gallery picker, URL input, progress/cancellation, WorkManager jobs
+    ├── importer/    # gallery picker, URL input, progress/cancellation, WorkManager jobs (package `import` is a Java keyword)
     └── library/     # result list, frame details, crops, deletion, publishing stub
 ```
 
